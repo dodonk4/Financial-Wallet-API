@@ -19,7 +19,7 @@ export class BullMQNotificationQueue implements INotificationQueue{
         })
     }
 
-    async enqueue(data: NotificationJobData<any>): Promise<void> {
+    async enqueue(data: NotificationJobData<unknown>): Promise<void> {
         await this.queue.add(data.type, data);
     }
 
