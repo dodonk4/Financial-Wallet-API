@@ -30,6 +30,9 @@ import { PrismaAccountRepository } from "./interfaces/persistence/prisma/reposit
 import { createAccountsRouter } from "./interfaces/http/routes/accounts.routes.ts";
 import { AccountsController } from "./interfaces/http/controllers/entities/AccountsController.ts";
 import { CreateAdditionalAccountUseCase } from "./application/use-cases/accounts/createAdditionalAccount/CreateAdditionalAccountUseCase.ts";
+import { BullMQNotificationQueue } from "./interfaces/persistence/bull-mq/BullMQNotificationQueue.ts";
+import { NotificationEventHandler } from "./interfaces/events/NotificationEventHandler.ts";
+import { logger } from "./infrastructure/logger/index.ts";
 
 const httpServer = createServer(app);
 
@@ -50,6 +53,21 @@ const eventPublisher = new NodeEventPublisher();
 const unitOfWork = new PrismaUnitOfWork(prisma);
 
 const idempotencyStore = new RedisIdempotencyStore(redisClient, tokenHasher);
+
+const notificationQueue = new BullMQNotificationQueue(redisClient);
+
+const notificationEventHandler = new NotificationEventHandler(
+  accountRepository,
+  notificationQueue,
+  (error, message) => logger.error({ err: error }, message)
+);
+
+export async function subscribeEventHandlers(): Promise<void> {
+  await eventPublisher.subscribe(
+    "transaction.completed",
+    notificationEventHandler.handle,
+  )
+}
 
 const transactionRepository = new PrismaTransactionRepository(prisma);
 
@@ -139,6 +157,8 @@ const accountsRouter = createAccountsRouter(
   accountsController,
   authMiddleware
 )
+
+await subscribeEventHandlers();
 
 app.use("/auth", authRouter);
 app.use("/transfers", transfersRouter);
