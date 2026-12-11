@@ -31,11 +31,10 @@ export class TransferUsecase {
         private readonly tokenServiceProvider: ITokenServiceProvider,
     ) { }
 
-    async execute(dto: TransferServiceRequestDTO, authHeader: string): Promise<TransferServiceResponseDTO> {
+    async execute(dto: TransferServiceRequestDTO, authHeader: string, idempotencyKey: string): Promise<TransferServiceResponseDTO> {
         //The idempotency search can be outside the UnitOfWork
-        const { idempotencyKey, ...payloadData } = dto;
 
-        const currentPayload = payloadData;
+        const currentPayload = dto;
 
         const currentPayloadHashed = await this.hashProvider.hash(JSON.stringify(currentPayload));
 
@@ -89,7 +88,7 @@ export class TransferUsecase {
                 type: "TRANSFER",
                 amount: dto.amount,
                 currency: dto.currency,
-                idempotencyKey: dto.idempotencyKey,
+                idempotencyKey: idempotencyKey,
                 relatedTransactionId: null,
                 description: dto.description,
             });
