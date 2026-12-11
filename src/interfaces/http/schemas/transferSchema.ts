@@ -19,9 +19,7 @@ export const transferSchema = z.object({
     .string()
     .max(254)
     .nullable(),
-
-    idempotencyKey: z
-    .uuid(),
+    
 }).refine((data) => data.originAccountId !== data.destinyAccountId, {
     message: "originAccountId and cannot have the same value",
     path: ["destinyAccountId"],

@@ -6,5 +6,4 @@ export interface TransferServiceRequestDTO {
     amount: number,
     currency: Currency,
     description: string | null,
-    idempotencyKey: string,
 }
