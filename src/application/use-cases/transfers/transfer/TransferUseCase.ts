@@ -63,6 +63,11 @@ export class TransferUsecase {
 
             const decoded = await this.tokenServiceProvider.decodeToken(token);
 
+            await repositories.account.lockByIds([
+                dto.originAccountId,
+                dto.destinyAccountId,
+            ])
+
             const originAccount = await repositories.account.findById(dto.originAccountId);
 
             if (originAccount.userId != decoded?.sub) {

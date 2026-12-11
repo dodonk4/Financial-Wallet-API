@@ -23,6 +23,18 @@ export class PrismaAccountRepository implements IAccountRepository {
     return createdAccount;
   }
 
+  async lockByIds(accountIds: string[]): Promise<void> {
+    await this.prisma.$queryRaw`
+      SELECT id
+      FROM accounts
+      WHERE id IN (${Prisma.join(
+        accountIds.map((id) => Prisma.sql`${id}::uuid`)
+      )})
+      ORDER BY id
+      FOR UPDATE
+    `
+  }
+
   async findById(id: string): Promise<Account> {
     const account = await this.prisma.account.findUnique({ where: { id } });
 
